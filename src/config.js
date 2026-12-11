@@ -12,3 +12,4 @@ module.exports = {
   tokenHoras: () => Number(process.env.PRIMEIRO_ACESSO_HORAS || 72),
   cookieSecure: () => process.env.NODE_ENV === 'production',
 };
+module.exports.uploadDir = () => process.env.UPLOAD_DIR || require('path').join(__dirname, '..', 'uploads');

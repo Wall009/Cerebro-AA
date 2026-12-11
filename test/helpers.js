@@ -3,6 +3,7 @@ process.env.DATABASE_URL ||= 'postgres://postgres@localhost:5433/cerebro_test?ho
 process.env.JWT_SECRET = 'segredo-de-teste-jwt-1234567890';
 process.env.CPF_SECRET = 'segredo-de-teste-cpf-1234567890-abcdef';
 process.env.APP_URL = 'http://teste.local';
+process.env.UPLOAD_DIR = require('path').join(require('os').tmpdir(), 'cerebro-uploads-teste');
 const http = require('http');
 const db = require('../src/db');
 const migrate = require('../src/migrate');
@@ -10,7 +11,7 @@ const criarApp = require('../src/app');
 
 async function iniciar() {
   await migrate();
-  await db.query('TRUNCATE primeiro_acesso_tokens, colaboradores, funcoes, areas RESTART IDENTITY CASCADE');
+  await db.query('TRUNCATE progresso_modulos, funcao_trilhas, modulos, trilhas, primeiro_acesso_tokens, colaboradores, funcoes, areas RESTART IDENTITY CASCADE');
   const server = http.createServer(criarApp()); await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
   return { base, async parar() { await new Promise((r) => server.close(r)); await db.close(); } };

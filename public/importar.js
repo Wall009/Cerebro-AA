@@ -1,6 +1,4 @@
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-fetch('/api/auth/me').then(async (r) => { if (!r.ok) return (location.href = '/'); const u = await r.json(); if (!['rh', 'admin'].includes(u.papel)) location.href = '/inicio.html'; });
+iniciarPagina(['rh', 'admin']);
 async function enviar(query) {
   $('e').textContent = ''; if (!$('arq').files[0]) { $('e').textContent = 'Escolha o arquivo primeiro.'; return null; }
   const fd = new FormData(); fd.append('arquivo', $('arq').files[0]);

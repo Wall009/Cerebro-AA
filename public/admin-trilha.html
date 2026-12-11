@@ -1,0 +1,19 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cérebro AA — Editar trilha</title><link rel="stylesheet" href="/estilo.css"></head>
+<body class="pagina"><main class="cartao largo"><div class="logo"><b>AA</b>Cérebro AA</div><nav id="nav"></nav>
+<p><a href="/admin-trilhas.html" class="mini">← Trilhas</a></p><h1 id="h" style="margin-top:6px">Editar trilha</h1>
+<div class="linha"><span id="st" class="chip cinza"></span><button class="sec" id="pub"></button><a class="mini" id="prev" href="#">Pré-visualizar como colaborador</a><button class="perigo" id="del">Excluir trilha</button></div>
+<div class="grade">
+ <section><h3>Regras da trilha</h3>
+  <label for="titulo">Título</label><input id="titulo"><label for="descricao">Descrição</label><input id="descricao">
+  <label for="nota">Nota mínima do quiz (%)</label><input id="nota" type="number" min="0" max="100">
+  <div class="linha mt"><label><input type="checkbox" id="val"> Certificado tem validade</label></div>
+  <label for="meses">Validade (meses)</label><input id="meses" type="number" min="1">
+  <p class="mini">Cada área e gestor decide se a trilha vence ou não.</p><button id="salvar">Salvar regras</button><div class="ok-msg" id="ok1"></div><div class="erro" id="e1" role="alert"></div></section>
+ <section><h3>Módulos</h3><div id="mods"></div>
+  <div class="linha"><input id="novoMod" placeholder="Título do novo módulo" style="max-width:340px"><button id="addMod">+ Módulo</button></div><div class="erro" id="e2" role="alert"></div>
+  <div id="editor" class="item" hidden>
+   <h3>Conteúdo do módulo</h3><label for="mt">Título</label><input id="mt"><label for="mtipo">Tipo</label><select id="mtipo"><option value="texto">Texto</option><option value="pdf">PDF (com anexo)</option></select>
+   <label for="mc">Texto (linhas em branco separam parágrafos; use "- " para listas e "1. " para passos)</label><textarea id="mc"></textarea>
+   <label for="marq">Anexo PDF (até 20 MB)</label><div id="manexo" class="mini"></div><input type="file" id="marq" accept="application/pdf,.pdf">
+   <div class="linha"><button id="msalvar">Salvar módulo</button></div><div class="ok-msg" id="ok2"></div><div class="erro" id="e3" role="alert"></div></div>
+ </section></div></main><script src="/comum.js"></script><script src="/admin-trilha.js" defer></script></body></html>

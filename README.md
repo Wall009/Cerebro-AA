@@ -19,3 +19,9 @@ Back-end Node.js + PostgreSQL: login CPF + senha, link de primeiro acesso, cadas
 
 ## Segurança
 CPF guardado como HMAC (login) + AES-256-GCM (exibição ao RH, sempre mascarado na lista); senha com bcrypt; bloqueio após 5 erros; link de primeiro acesso de uso único e com validade.
+
+## Fase 1 — Trilhas e módulos
+- **Admin** (`/admin-trilhas.html`, `/admin-atribuicoes.html`): cria trilhas (regras: nota mínima, certificado com/sem validade), módulos em texto ou PDF, ordem, publicação e atribuição por função.
+- **Colaborador** (`/inicio.html`): vê as trilhas publicadas da sua função, lê os módulos em sequência (um libera o próximo) e o progresso fica salvo.
+- **PDFs**: gravados em `UPLOAD_DIR`. No EasyPanel, crie um **volume** (aba "Montagens") apontando para `/data/uploads`.
+- Quiz e certificado entram nas Fases 2 e 3.

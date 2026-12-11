@@ -1,5 +1,3 @@
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function carregar() {
   const r = await fetch('/api/colaboradores'); if (r.status === 401) return (location.href = '/'); if (r.status === 403) return (location.href = '/inicio.html');
   const l = await r.json();
@@ -14,4 +12,4 @@ $('t').onclick = async (e) => {
   caixa.innerHTML = `Link de ${esc(e.target.closest('tr').children[0].textContent)} (vale 72 horas, uso único):<br><b>${esc(j.link)}</b>`;
   caixa.scrollIntoView({ behavior: 'smooth' });
 };
-carregar();
+iniciarPagina(['rh', 'admin']).then((u) => u && carregar());
