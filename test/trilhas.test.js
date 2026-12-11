@@ -115,3 +115,18 @@ test('excluir trilha apaga módulos, progresso e atribuições', async () => {
   assert.equal((await adm('DELETE', `/api/admin/trilhas/${trilhaId}`)).status, 200);
   for (const t of ['modulos', 'progresso_modulos', 'funcao_trilhas']) assert.equal((await db.query(`SELECT count(*)::int n FROM ${t}`)).rows[0].n, 0);
 });
+
+test('importa trilha completa como rascunho, com quiz', async () => {
+  const ok = { titulo: 'Controle de Compras — Visão geral', descricao: 'Teste', nota_minima: 70, tem_validade: false,
+    modulos: [{ titulo: 'Para que serve', conteudo: 'Texto do módulo com mais de vinte caracteres.', perguntas: [{ enunciado: 'Qual?', opcoes: ['A', 'B', 'C'], correta: 1, explicacao: 'Porque sim.' }] },
+              { titulo: 'Outro módulo', conteudo: 'Outro texto com mais de vinte caracteres.' }] };
+  const r = await adm('POST', '/api/admin/trilhas/importar', ok);
+  assert.equal(r.status, 201); assert.equal(r.json.modulos, 2); assert.equal(r.json.perguntas, 1);
+  const t = (await adm('GET', `/api/admin/trilhas/${r.json.id}`)).json;
+  assert.equal(t.status, 'rascunho'); assert.deepEqual(t.modulos.map((m) => m.ordem), [1, 2]); assert.equal(t.modulos[0].quiz[0].correta, 1);
+  const ruim = structuredClone(ok); ruim.modulos[0].perguntas[0].correta = 9;
+  assert.equal((await adm('POST', '/api/admin/trilhas/importar', ruim)).status, 400);
+  assert.equal((await adm('POST', '/api/admin/trilhas/importar', { titulo: 'Sem módulos' })).status, 400);
+  assert.equal((await maria('POST', '/api/admin/trilhas/importar', ok)).status, 403);
+  assert.equal((await db.query("SELECT count(*)::int n FROM trilhas WHERE titulo LIKE 'Sem módulos%'")).rows[0].n, 0);
+});

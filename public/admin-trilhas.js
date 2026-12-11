@@ -10,3 +10,12 @@ $('criar').onclick = async () => {
   $('e').textContent = ''; const r = await api('POST', '/api/admin/trilhas', { titulo: $('novo').value });
   r.ok ? (location.href = '/admin-trilha.html?id=' + r.json.id) : ($('e').textContent = r.json?.erro || 'Erro');
 };
+
+$('imp').onclick = async () => {
+  $('e').textContent = ''; $('ok').textContent = ''; const f = $('arq').files[0];
+  if (!f) { $('e').textContent = 'Escolha o arquivo .json primeiro.'; return; }
+  let corpo; try { corpo = JSON.parse(await f.text()); } catch { $('e').textContent = 'Arquivo inválido: não é um JSON.'; return; }
+  const r = await api('POST', '/api/admin/trilhas/importar', corpo);
+  if (!r.ok) { $('e').textContent = r.json?.erro || 'Erro ao importar'; return; }
+  $('ok').textContent = `Trilha importada como rascunho: ${r.json.modulos} módulos e ${r.json.perguntas} perguntas de quiz.`; $('arq').value = ''; carregar();
+};

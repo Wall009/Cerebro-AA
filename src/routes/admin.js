@@ -63,6 +63,35 @@ router.delete('/trilhas/:id', async (req, res) => {
   r.rowCount ? res.json({ ok: true }) : res.status(404).json({ erro: 'Trilha não encontrada' });
 });
 
+// ---- importar trilha completa (rascunho) a partir de um JSON
+function validarImportacao(b) {
+  const e = validarTrilha(b || {});
+  if (!Array.isArray(b?.modulos) || !b.modulos.length) e.push('a trilha precisa ter módulos');
+  (b?.modulos || []).forEach((m, i) => {
+    const n = `módulo ${i + 1}`;
+    if (!m.titulo || m.titulo.trim().length < 2) e.push(`${n}: título inválido`);
+    if (m.tipo && m.tipo !== 'texto') e.push(`${n}: só módulos de texto podem ser importados`);
+    if (!m.conteudo || m.conteudo.trim().length < 20) e.push(`${n}: conteúdo muito curto`);
+    (m.perguntas || []).forEach((q, j) => {
+      if (!q.enunciado || !Array.isArray(q.opcoes) || q.opcoes.length < 2 || q.opcoes.length > 5) e.push(`${n}, pergunta ${j + 1}: enunciado e 2 a 5 opções`);
+      else if (!Number.isInteger(q.correta) || q.correta < 0 || q.correta >= q.opcoes.length) e.push(`${n}, pergunta ${j + 1}: resposta correta inválida`);
+    });
+  });
+  return e;
+}
+router.post('/trilhas/importar', async (req, res) => {
+  const e = validarImportacao(req.body); if (e.length) return res.status(400).json({ erro: e.slice(0, 8).join('; ') });
+  const b = req.body; const c = await db.pool.connect();
+  try {
+    await c.query('BEGIN');
+    const t = (await c.query(`INSERT INTO trilhas(titulo,descricao,nota_minima,tem_validade,validade_meses) VALUES ($1,$2,$3,$4,$5) RETURNING id`, campos(b))).rows[0];
+    for (const [i, m] of b.modulos.entries())
+      await c.query(`INSERT INTO modulos(trilha_id,ordem,titulo,tipo,conteudo,quiz) VALUES ($1,$2,$3,'texto',$4,$5)`,
+        [t.id, i + 1, m.titulo.trim(), m.conteudo.trim(), JSON.stringify(m.perguntas || [])]);
+    await c.query('COMMIT'); res.status(201).json({ id: t.id, modulos: b.modulos.length, perguntas: b.modulos.reduce((a, m) => a + (m.perguntas?.length || 0), 0) });
+  } catch (err) { await c.query('ROLLBACK'); throw err; } finally { c.release(); }
+});
+
 // ---- módulos
 router.post('/trilhas/:id/modulos', async (req, res) => {
   const b = req.body || {};
