@@ -1,0 +1,13 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cérebro AA — Criar senha</title><link rel="stylesheet" href="/estilo.css"></head>
+<body><main class="cartao"><div class="logo"><b>AA</b>Cérebro AA</div><h1 id="t">Crie sua senha</h1><p id="p">Verificando seu link…</p>
+<form id="f" hidden><label for="s1">Nova senha</label><input id="s1" type="password" autocomplete="new-password" minlength="8" required>
+<label for="s2">Repita a senha</label><input id="s2" type="password" autocomplete="new-password" required>
+<p style="margin:8px 0 0;font-size:13px">Mínimo de 8 caracteres, com letras e números. Seu login será seu CPF.</p><button>Criar senha</button></form><div class="erro" id="e" role="alert"></div></main>
+<script>
+const token=new URLSearchParams(location.search).get('token')||'';const $=id=>document.getElementById(id);
+fetch('/api/auth/primeiro-acesso/'+encodeURIComponent(token)).then(async r=>{const j=await r.json();
+ if(r.ok){$('p').textContent='Olá, '+j.nome.split(' ')[0]+'! Escolha uma senha para acessar seus treinamentos.';$('f').hidden=false}else{$('t').textContent='Link inválido';$('p').textContent=j.erro}});
+$('f').onsubmit=async e=>{e.preventDefault();$('e').textContent='';if($('s1').value!==$('s2').value){$('e').textContent='As senhas não conferem.';return}
+ const r=await fetch('/api/auth/primeiro-acesso',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token,senha:$('s1').value})});const j=await r.json();
+ if(r.ok){$('f').hidden=true;$('t').textContent='Senha criada!';$('p').innerHTML='Agora é só <a href="/">entrar com seu CPF e senha</a>.'}else $('e').textContent=j.erro};
+</script></body></html>

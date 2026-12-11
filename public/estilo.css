@@ -1,0 +1,7 @@
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#F4F8F5;color:#0F1F17;display:grid;place-items:center;min-height:100vh}
+.cartao{background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(10,61,36,.08);padding:36px;width:min(420px,92vw)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:24px}.logo b{background:#00893B;color:#fff;border-radius:9px;width:36px;height:36px;display:grid;place-items:center}
+h1{font-size:26px;margin:0 0 8px}p{color:#5B6B62;margin:0 0 20px;line-height:1.5}label{display:block;font-size:13px;font-weight:500;margin:14px 0 6px}
+input{width:100%;height:50px;border:1px solid #D5E0D9;border-radius:12px;padding:0 16px;font-size:15px}input:focus{outline:2px solid #7AB42B;border-color:#00893B}
+button{width:100%;height:50px;margin-top:20px;border:0;border-radius:12px;background:#00893B;color:#fff;font-size:15px;font-weight:600;cursor:pointer}button:disabled{opacity:.6}
+.erro{color:#B42318;font-size:14px;margin-top:12px;min-height:20px}.ok{color:#00893B}

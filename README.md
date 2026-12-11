@@ -1,0 +1,21 @@
+# Cérebro AA Alternativa — Fase 0 (Fundação)
+
+Back-end Node.js + PostgreSQL: login CPF + senha, link de primeiro acesso, cadastro pelo RH, importação de planilha.
+
+## Subir no EasyPanel
+1. Crie um serviço PostgreSQL e um banco `cerebro`.
+2. Crie um app a partir deste repositório (Dockerfile) e preencha as variáveis de `.env.example`.
+3. Abra o terminal do app e crie o primeiro admin:
+   `ADMIN_NOME="Seu Nome" ADMIN_CPF=000.000.000-00 ADMIN_WHATSAPP=11999999999 npm run criar-admin`
+   Ele imprime o link de primeiro acesso: abra, crie sua senha e entre.
+4. As migrações rodam sozinhas ao iniciar.
+
+## Importação da planilha (RH/admin)
+`POST /api/importacao` (campo `arquivo`, .xlsx ou .csv). Colunas: nome, cpf, whatsapp, email, área, função
+(aceita variações como Setor/Cargo/Celular). Por padrão só **simula**; para gravar: `?simular=0` (e `&ignorar_erros=1` para importar só as linhas válidas).
+
+## Testes
+`npm test` (precisa de um PostgreSQL; use `DATABASE_URL` apontando para um banco de teste — as tabelas são apagadas!).
+
+## Segurança
+CPF guardado como HMAC (login) + AES-256-GCM (exibição ao RH, sempre mascarado na lista); senha com bcrypt; bloqueio após 5 erros; link de primeiro acesso de uso único e com validade.
