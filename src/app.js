@@ -15,6 +15,7 @@ function criarApp() {
   app.use('/api/colaboradores', require('./routes/colaboradores'));
   app.use('/api/importacao', require('./routes/importacao'));
   app.use('/api/admin', require('./routes/admin'));
+  app.use('/api/rh', require('./routes/progresso'));
   app.use('/api', require('./routes/treinamento'));
   app.get('/primeiro-acesso', (q, r) => r.sendFile(path.join(__dirname, '..', 'public', 'primeiro-acesso.html')));
   app.use(express.static(path.join(__dirname, '..', 'public')));

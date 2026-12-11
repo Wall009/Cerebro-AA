@@ -25,3 +25,8 @@ CPF guardado como HMAC (login) + AES-256-GCM (exibição ao RH, sempre mascarado
 - **Colaborador** (`/inicio.html`): vê as trilhas publicadas da sua função, lê os módulos em sequência (um libera o próximo) e o progresso fica salvo.
 - **PDFs**: gravados em `UPLOAD_DIR`. No EasyPanel, crie um **volume** (aba "Montagens") apontando para `/data/uploads`.
 - Quiz e certificado entram nas Fases 2 e 3.
+
+## Fase 2 — Quiz e progresso
+- **Quiz por módulo:** perguntas editáveis no editor de módulo (ou vindas da importação da trilha). Opções embaralhadas, nota mínima da trilha, tentativas ilimitadas com histórico. O módulo só conclui ao passar; o próximo só libera depois.
+- **Painel do RH** (`/progresso.html`): indicadores, filtros por área/situação, detalhe por trilha e exportação CSV. "Atrasado" = prazo da atribuição vencido sem concluir (a contagem começa na data da atribuição, ou do cadastro se for mais recente).
+- Certificados entram na Fase 3.

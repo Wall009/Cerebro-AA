@@ -11,7 +11,7 @@ const criarApp = require('../src/app');
 
 async function iniciar() {
   await migrate();
-  await db.query('TRUNCATE progresso_modulos, funcao_trilhas, modulos, trilhas, primeiro_acesso_tokens, colaboradores, funcoes, areas RESTART IDENTITY CASCADE');
+  await db.query('TRUNCATE quiz_tentativas, colaborador_trilhas, progresso_modulos, funcao_trilhas, modulos, trilhas, primeiro_acesso_tokens, colaboradores, funcoes, areas RESTART IDENTITY CASCADE');
   const server = http.createServer(criarApp()); await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
   return { base, async parar() { await new Promise((r) => server.close(r)); await db.close(); } };

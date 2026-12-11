@@ -130,3 +130,18 @@ test('importa trilha completa como rascunho, com quiz', async () => {
   assert.equal((await maria('POST', '/api/admin/trilhas/importar', ok)).status, 403);
   assert.equal((await db.query("SELECT count(*)::int n FROM trilhas WHERE titulo LIKE 'Sem módulos%'")).rows[0].n, 0);
 });
+
+test('atribuição individual: aparece para a pessoa mesmo com outra função', async () => {
+  const t = (await adm('POST', '/api/admin/trilhas/importar', { titulo: 'Compras — Comprador', modulos: [{ titulo: 'Como cotar', conteudo: 'Conteúdo com mais de vinte caracteres.' }] })).json;
+  await adm('PATCH', `/api/admin/trilhas/${t.id}/status`, { status: 'publicada' });
+  assert.deepEqual((await joao('GET', '/api/minhas-trilhas')).json, []);
+  const id = (await adm('GET', '/api/colaboradores')).json.find((c) => c.nome === 'Joao Teste').id;
+  assert.equal((await adm('PUT', `/api/admin/colaboradores/${id}/trilhas`, { trilhas: [{ trilha_id: t.id, obrigatoria: true, prazo_dias: 5 }] })).status, 200);
+  const l = (await joao('GET', '/api/minhas-trilhas')).json;
+  assert.equal(l.length, 1); assert.equal(l[0].prazo_dias, 5);
+  assert.equal((await joao('GET', `/api/trilhas/${t.id}`)).status, 200);
+  assert.deepEqual((await maria('GET', '/api/minhas-trilhas')).json, []);        // outra pessoa não vê
+  assert.equal((await joao('PUT', `/api/admin/colaboradores/${id}/trilhas`, { trilhas: [] })).status, 403);
+  await adm('PUT', `/api/admin/colaboradores/${id}/trilhas`, { trilhas: [] });
+  assert.deepEqual((await joao('GET', '/api/minhas-trilhas')).json, []);
+});

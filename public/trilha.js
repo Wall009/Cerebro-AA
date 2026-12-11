@@ -7,7 +7,7 @@ iniciarPagina().then(async (u) => {
   $('p').textContent = `${feitos} de ${t.modulos.length} módulos · ${pct}%`;
   $('lista').innerHTML = t.modulos.map((m) => {
     const estado = m.concluido ? '<span class="chip">Concluído</span>' : m.bloqueado ? '<span class="chip cinza">Bloqueado</span>' : '<span class="chip alerta">Disponível</span>';
-    const inner = `${estado}<h3 style="margin-top:8px">${m.ordem}. ${esc(m.titulo)}</h3><div class="mini">${m.tipo === 'pdf' ? 'Material em PDF' : 'Leitura'}</div>`;
+    const inner = `${estado}<h3 style="margin-top:8px">${m.ordem}. ${esc(m.titulo)}</h3><div class="mini">${m.tipo === 'pdf' ? 'Material em PDF' : 'Leitura'}${m.perguntas ? ` · quiz de ${m.perguntas} perguntas` : ''}</div>`;
     return m.bloqueado && u.papel !== 'admin' ? `<div class="item bloq">${inner}</div>` : `<a class="item" href="/modulo.html?id=${m.id}">${inner}</a>`;
   }).join('');
 });

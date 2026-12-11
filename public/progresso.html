@@ -1,0 +1,9 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cérebro AA — Progresso</title><link rel="stylesheet" href="/estilo.css"></head>
+<body class="pagina"><main class="cartao largo" style="width:min(1180px,96vw)"><div class="logo"><b>AA</b>Cérebro AA</div><nav id="nav"></nav>
+<h1>Progresso dos colaboradores</h1><p>Acompanhe quem concluiu, quem está atrasado e quem ainda não começou.</p>
+<div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px"></div>
+<div class="linha"><input id="busca" placeholder="Buscar colaborador…" style="max-width:260px"><select id="area" style="max-width:200px"><option value="">Todas as áreas</option></select>
+<select id="sit" style="max-width:200px"><option value="">Todas as situações</option><option value="atrasado">Atrasados</option><option value="andamento">Em andamento</option><option value="nao_iniciou">Não iniciaram</option><option value="concluido">Concluídos</option><option value="sem_trilhas">Sem trilhas</option></select>
+<a class="item" href="/api/rh/progresso.csv" style="margin:0;padding:10px 16px;font-weight:600;color:#00893B">⬇ Exportar planilha</a></div>
+<table class="mt"><thead><tr><th>Colaborador</th><th>Área / função</th><th>Progresso</th><th>Módulos</th><th>Situação</th><th>Última atividade</th></tr></thead><tbody id="t"></tbody></table><p class="mini" id="rod"></p></main>
+<script src="/comum.js"></script><script src="/progresso.js" defer></script></body></html>

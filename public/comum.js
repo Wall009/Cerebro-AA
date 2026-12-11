@@ -14,7 +14,7 @@ async function iniciarPagina(papeis) {
   if (!ok) { location.href = '/'; return null; }
   if (papeis && !papeis.includes(u.papel)) { location.href = '/inicio.html'; return null; }
   const itens = [['/inicio.html', 'Minhas trilhas']];
-  if (['rh', 'admin'].includes(u.papel)) itens.push(['/colaboradores.html', 'Colaboradores'], ['/importar.html', 'Importar']);
+  if (['rh', 'admin'].includes(u.papel)) itens.push(['/progresso.html', 'Progresso'], ['/colaboradores.html', 'Colaboradores'], ['/importar.html', 'Importar']);
   if (u.papel === 'admin') itens.push(['/admin-trilhas.html', 'Trilhas'], ['/admin-atribuicoes.html', 'Atribuições']);
   const nav = $('nav');
   if (nav) {

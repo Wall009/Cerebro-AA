@@ -1,4 +1,4 @@
-const id = qs('id'); let trilha, modSel = null;
+const id = qs('id'); let trilha, modSel = null, perguntas = [];
 async function carregar() {
   const r = await api('GET', '/api/admin/trilhas/' + encodeURIComponent(id));
   if (!r.ok) { $('h').textContent = 'Trilha não encontrada'; return; }
@@ -7,7 +7,7 @@ async function carregar() {
   $('val').checked = trilha.tem_validade; $('meses').value = trilha.validade_meses ?? ''; $('meses').disabled = !trilha.tem_validade;
   const pub = trilha.status === 'publicada';
   $('st').textContent = pub ? 'Publicada' : 'Rascunho'; $('st').className = 'chip ' + (pub ? '' : 'cinza'); $('pub').textContent = pub ? 'Voltar para rascunho' : 'Publicar trilha';
-  $('mods').innerHTML = trilha.modulos.map((m, i) => `<div class="item" style="margin-top:8px"><b>${m.ordem}. ${esc(m.titulo)}</b> <span class="chip cinza">${m.tipo === 'pdf' ? 'PDF' : 'Texto'}</span>
+  $('mods').innerHTML = trilha.modulos.map((m, i) => `<div class="item" style="margin-top:8px"><b>${m.ordem}. ${esc(m.titulo)}</b> <span class="chip cinza">${m.tipo === 'pdf' ? 'PDF' : 'Texto'}</span>${m.quiz?.length ? `<span class="chip">Quiz: ${m.quiz.length}</span>` : ''}
     <div class="linha"><button class="sec" data-a="subir" data-m="${m.id}" ${i === 0 ? 'disabled' : ''}>↑</button><button class="sec" data-a="descer" data-m="${m.id}" ${i === trilha.modulos.length - 1 ? 'disabled' : ''}>↓</button>
     <button class="sec" data-a="editar" data-m="${m.id}">Editar</button><button class="perigo" data-a="excluir" data-m="${m.id}">Excluir</button></div></div>`).join('') || '<p class="mini">Nenhum módulo ainda.</p>';
 }
@@ -28,7 +28,7 @@ $('addMod').onclick = async () => {
 };
 function abrir(mid) {
   const m = trilha.modulos.find((x) => x.id === Number(mid)); if (!m) return; modSel = m;
-  $('editor').hidden = false; $('mt').value = m.titulo; $('mtipo').value = m.tipo; $('mc').value = m.conteudo; $('marq').value = '';
+  perguntas = JSON.parse(JSON.stringify(m.quiz || [])); renderQuiz(); $('editor').hidden = false; $('mt').value = m.titulo; $('mtipo').value = m.tipo; $('mc').value = m.conteudo; $('marq').value = '';
   $('manexo').textContent = m.anexo_nome ? `Anexo atual: ${m.anexo_nome}` : 'Nenhum anexo.'; $('ok2').textContent = ''; $('e3').textContent = '';
   $('editor').scrollIntoView({ behavior: 'smooth' });
 }
@@ -41,10 +41,30 @@ $('mods').onclick = async (e) => {
 };
 $('msalvar').onclick = async () => {
   $('e3').textContent = ''; $('ok2').textContent = '';
-  let r = await api('PUT', '/api/admin/modulos/' + modSel.id, { titulo: $('mt').value, tipo: $('mtipo').value, conteudo: $('mc').value });
+  let r = await api('PUT', '/api/admin/modulos/' + modSel.id, { titulo: $('mt').value, tipo: $('mtipo').value, conteudo: $('mc').value, perguntas });
   if (r.ok && $('marq').files[0]) { const fd = new FormData(); fd.append('arquivo', $('marq').files[0]); r = await api('POST', `/api/admin/modulos/${modSel.id}/anexo`, fd); }
   if (!r.ok) { $('e3').textContent = r.json?.erro || 'Erro'; return; }
   $('ok2').textContent = 'Módulo salvo.'; const sel = modSel.id; await carregar(); modSel = trilha.modulos.find((x) => x.id === sel);
   $('manexo').textContent = modSel?.anexo_nome ? `Anexo atual: ${modSel.anexo_nome}` : 'Nenhum anexo.'; $('marq').value = '';
 };
 iniciarPagina(['admin']).then((u) => u && carregar());
+
+// ---- editor de quiz
+function renderQuiz() {
+  $('qz').innerHTML = perguntas.map((q, n) => `<div class="item" style="margin-top:10px" data-q="${n}">
+    <div class="linha" style="margin:0;justify-content:space-between"><b>Pergunta ${n + 1}</b><button class="perigo" data-a="delq" data-q="${n}">Remover</button></div>
+    <label>Enunciado</label><input data-f="enunciado" data-q="${n}" value="${esc(q.enunciado)}">
+    <label>Opções (marque a correta)</label>${q.opcoes.map((o, k) => `<div class="linha" style="margin:6px 0"><input type="radio" name="c${n}" data-f="correta" data-q="${n}" data-k="${k}" ${q.correta === k ? 'checked' : ''} style="width:18px;height:18px">
+      <input data-f="opcao" data-q="${n}" data-k="${k}" value="${esc(o)}" style="flex:1">${q.opcoes.length > 2 ? `<button class="sec" data-a="delo" data-q="${n}" data-k="${k}">✕</button>` : ''}</div>`).join('')}
+    ${q.opcoes.length < 5 ? `<button class="sec" data-a="addo" data-q="${n}">+ Opção</button>` : ''}
+    <label>Explicação (aparece depois que a pessoa responde)</label><input data-f="explicacao" data-q="${n}" value="${esc(q.explicacao || '')}"></div>`).join('') || '<p class="mini">Nenhuma pergunta: o módulo conclui com um clique.</p>';
+}
+$('addq').onclick = () => { perguntas.push({ enunciado: '', opcoes: ['', ''], correta: 0, explicacao: '' }); renderQuiz(); };
+$('qz').oninput = (e) => { const d = e.target.dataset, q = perguntas[d.q]; if (!q) return;
+  if (d.f === 'enunciado') q.enunciado = e.target.value; else if (d.f === 'explicacao') q.explicacao = e.target.value; else if (d.f === 'opcao') q.opcoes[d.k] = e.target.value; };
+$('qz').onchange = (e) => { const d = e.target.dataset; if (d.f === 'correta') perguntas[d.q].correta = Number(d.k); };
+$('qz').onclick = (e) => { const d = e.target.dataset, q = perguntas[d.q]; if (!d.a || !q) return;
+  if (d.a === 'delq') perguntas.splice(d.q, 1);
+  if (d.a === 'addo') q.opcoes.push('');
+  if (d.a === 'delo') { q.opcoes.splice(d.k, 1); if (q.correta === Number(d.k)) q.correta = 0; else if (q.correta > Number(d.k)) q.correta--; }
+  renderQuiz(); };

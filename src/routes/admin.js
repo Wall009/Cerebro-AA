@@ -64,6 +64,14 @@ router.delete('/trilhas/:id', async (req, res) => {
 });
 
 // ---- importar trilha completa (rascunho) a partir de um JSON
+function validarPerguntas(perguntas, n = 'quiz') {
+  const e = [];
+  (perguntas || []).forEach((q, j) => {
+    if (!q.enunciado || !q.enunciado.trim() || !Array.isArray(q.opcoes) || q.opcoes.length < 2 || q.opcoes.length > 5 || q.opcoes.some((o) => !String(o).trim())) e.push(`${n}, pergunta ${j + 1}: enunciado e 2 a 5 opções preenchidas`);
+    else if (!Number.isInteger(q.correta) || q.correta < 0 || q.correta >= q.opcoes.length) e.push(`${n}, pergunta ${j + 1}: marque a resposta correta`);
+  });
+  return e;
+}
 function validarImportacao(b) {
   const e = validarTrilha(b || {});
   if (!Array.isArray(b?.modulos) || !b.modulos.length) e.push('a trilha precisa ter módulos');
@@ -110,8 +118,9 @@ router.put('/modulos/:id', async (req, res) => {
   const b = req.body || {};
   if (!b.titulo || b.titulo.trim().length < 2) return res.status(400).json({ erro: 'título inválido' });
   if (!['texto', 'pdf'].includes(b.tipo)) return res.status(400).json({ erro: 'tipo inválido' });
-  const { rows } = await db.query('UPDATE modulos SET titulo=$1,tipo=$2,conteudo=$3 WHERE id=$4 RETURNING *',
-    [b.titulo.trim(), b.tipo, b.conteudo || '', req.params.id]);
+  const eq = validarPerguntas(b.perguntas); if (eq.length) return res.status(400).json({ erro: eq[0] });
+  const { rows } = await db.query('UPDATE modulos SET titulo=$1,tipo=$2,conteudo=$3,quiz=COALESCE($5::jsonb,quiz) WHERE id=$4 RETURNING *',
+    [b.titulo.trim(), b.tipo, b.conteudo || '', req.params.id, b.perguntas ? JSON.stringify(b.perguntas) : null]);
   if (!rows[0]) return res.status(404).json({ erro: 'Módulo não encontrado' });
   await db.query('UPDATE trilhas SET atualizado_em=now() WHERE id=$1', [rows[0].trilha_id]);
   res.json(rows[0]);
@@ -174,8 +183,28 @@ router.put('/funcoes/:id/trilhas', async (req, res) => {
   if (!f.rowCount) return res.status(404).json({ erro: 'Função não encontrada' });
   const c = await db.pool.connect();
   try {
-    await c.query('BEGIN'); await c.query('DELETE FROM funcao_trilhas WHERE funcao_id=$1', [req.params.id]);
-    for (const t of lista) await c.query('INSERT INTO funcao_trilhas(funcao_id,trilha_id,obrigatoria,prazo_dias) VALUES ($1,$2,$3,$4)',
+    await c.query('BEGIN'); await c.query('DELETE FROM funcao_trilhas WHERE funcao_id=$1 AND trilha_id <> ALL($2::int[])', [req.params.id, lista.map((t) => int(t.trilha_id))]);
+    for (const t of lista) await c.query(`INSERT INTO funcao_trilhas(funcao_id,trilha_id,obrigatoria,prazo_dias) VALUES ($1,$2,$3,$4)
+      ON CONFLICT (funcao_id,trilha_id) DO UPDATE SET obrigatoria=EXCLUDED.obrigatoria, prazo_dias=EXCLUDED.prazo_dias`,
+      [req.params.id, int(t.trilha_id), t.obrigatoria !== false, int(t.prazo_dias)]);
+    await c.query('COMMIT'); res.json({ ok: true });
+  } catch (e) { await c.query('ROLLBACK'); if (e.code === '23503') return res.status(400).json({ erro: 'Trilha inexistente' }); throw e; } finally { c.release(); }
+});
+
+// ---- atribuição individual
+router.get('/colaboradores/:id/trilhas', async (req, res) => {
+  const { rows } = await db.query('SELECT trilha_id,obrigatoria,prazo_dias FROM colaborador_trilhas WHERE colaborador_id=$1', [req.params.id]);
+  res.json(rows);
+});
+router.put('/colaboradores/:id/trilhas', async (req, res) => {
+  const lista = req.body?.trilhas;
+  if (!Array.isArray(lista)) return res.status(400).json({ erro: 'Envie { trilhas: [...] }' });
+  if (!(await db.query('SELECT 1 FROM colaboradores WHERE id=$1', [req.params.id])).rowCount) return res.status(404).json({ erro: 'Colaborador não encontrado' });
+  const c = await db.pool.connect();
+  try {
+    await c.query('BEGIN'); await c.query('DELETE FROM colaborador_trilhas WHERE colaborador_id=$1 AND trilha_id <> ALL($2::int[])', [req.params.id, lista.map((t) => int(t.trilha_id))]);
+    for (const t of lista) await c.query(`INSERT INTO colaborador_trilhas(colaborador_id,trilha_id,obrigatoria,prazo_dias) VALUES ($1,$2,$3,$4)
+      ON CONFLICT (colaborador_id,trilha_id) DO UPDATE SET obrigatoria=EXCLUDED.obrigatoria, prazo_dias=EXCLUDED.prazo_dias`,
       [req.params.id, int(t.trilha_id), t.obrigatoria !== false, int(t.prazo_dias)]);
     await c.query('COMMIT'); res.json({ ok: true });
   } catch (e) { await c.query('ROLLBACK'); if (e.code === '23503') return res.status(400).json({ erro: 'Trilha inexistente' }); throw e; } finally { c.release(); }

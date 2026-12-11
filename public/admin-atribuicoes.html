@@ -1,6 +1,8 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cérebro AA — Atribuições</title><link rel="stylesheet" href="/estilo.css"></head>
 <body class="pagina"><main class="cartao largo"><div class="logo"><b>AA</b>Cérebro AA</div><nav id="nav"></nav>
-<h1>Atribuições por função</h1><p>Defina quais trilhas cada função recebe automaticamente. Só trilhas publicadas aparecem para os colaboradores.</p>
-<div class="grade"><section id="funcoes"></section><section><h3 id="fn">Escolha uma função</h3><p class="mini" id="fc"></p><div id="trilhas"></div>
+<h1>Atribuições</h1><p>Atribua trilhas a uma <b>função</b> (todos que têm aquela função recebem) ou a uma <b>pessoa</b>. Só trilhas <b>publicadas</b> aparecem para os colaboradores.</p>
+<div class="linha"><button id="aba-f">Por função</button><button class="sec" id="aba-p">Por pessoa</button></div>
+<div class="grade"><section><input id="busca" placeholder="Buscar pessoa…" hidden style="margin-bottom:8px"><div id="alvos"></div></section>
+<section><h3 id="fn">Escolha na lista ao lado</h3><p class="mini" id="fc"></p><div id="trilhas"></div>
 <button id="salvar" hidden>Salvar atribuições</button><div class="ok-msg" id="ok"></div><div class="erro" id="e" role="alert"></div></section></div></main>
 <script src="/comum.js"></script><script src="/admin-atribuicoes.js" defer></script></body></html>
