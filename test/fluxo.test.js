@@ -117,6 +117,12 @@ test('colaborador comum não importa planilha', async () => {
   assert.equal((await u('POST', '/api/importacao', planilha([linha(4)]))).status, 403);
 });
 
+test('importação usa o primeiro telefone quando há dois e aceita "Deparmento"', async () => {
+  const fd = planilha([{ Nome: 'Dois Telefones', CPF: '15350946056', Telefone: '11 98888-1111 / 11 97777-2222', Deparmento: 'Operacional', 'Função': 'Motorista' }]);
+  const r = await rh('POST', '/api/importacao', fd);
+  assert.equal(r.json.validas, 1);
+});
+
 test('importação exige RH/admin', async () => {
   const r = await anon('POST', '/api/importacao', planilha([linha(4)]));
   assert.equal(r.status, 401);

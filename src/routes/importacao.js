@@ -8,9 +8,15 @@ const { validar, criar } = require('../colaboradores');
 const { soDigitos, hashCpf } = require('../cpf');
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+// Se a célula tiver mais de um telefone ("11 9xxxx-xxxx / 11 9yyyy-yyyy"), usa o primeiro válido.
+function primeiroTelefone(v) {
+  const partes = String(v ?? '').split(/[\/;,]|\s+e\s+|\s+ou\s+/i);
+  const bom = partes.find((p) => { const d = soDigitos(p); return d.length >= 10 && d.length <= 13; });
+  return bom ?? String(v ?? '').trim();
+}
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const ALIAS = { nome: ['nome', 'nome completo', 'colaborador'], cpf: ['cpf'], whatsapp: ['whatsapp', 'celular', 'telefone', 'whats'],
-  email: ['email', 'e-mail'], area: ['area', 'setor', 'departamento'], funcao: ['funcao', 'cargo'] };
+  email: ['email', 'e-mail'], area: ['area', 'setor', 'departamento', 'deparmento'], funcao: ['funcao', 'cargo'] };
 
 function lerLinhas(file) {
   let rows;
@@ -25,6 +31,7 @@ function lerLinhas(file) {
   return rows.map((r) => {
     const o = {}; const chaves = Object.keys(r).map((k) => [norm(k), r[k]]);
     for (const [campo, nomes] of Object.entries(ALIAS)) { const f = chaves.find(([k]) => nomes.includes(k)); o[campo] = f ? String(f[1]).trim() : ''; }
+    o.whatsapp = primeiroTelefone(o.whatsapp);
     return o;
   });
 }
