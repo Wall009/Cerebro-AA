@@ -41,3 +41,9 @@ CPF guardado como HMAC (login) + AES-256-GCM (exibição ao RH, sempre mascarado
 - **Refazer trilha**: quando o certificado está a 30 dias de vencer (ou vencido), o colaborador zera o progresso da trilha e ao concluir recebe um novo certificado. O histórico de quiz é mantido.
 - RH: `Certificados` (indicadores, a vencer/vencidos, bloqueados por falta de assinatura, CSV).
 - Nova migração `006_certificados.sql` roda sozinha no start. Novas dependências: `pdfkit`, `qrcode` (o Dockerfile já usa `npm ci`).
+
+## Front-end "Biblioteca" (Fase 3.5)
+- Novo visual: barra lateral verde com o logo numa placa branca, fundo papel, títulos em Lora, texto em Inter (fontes locais em `public/fonts`, sem CDN — compatível com a CSP).
+- Biblioteca (`/inicio.html`), Livro (`/trilha.html`), Leitura (`/modulo.html`) e **Minha estante** (`/estante.html`, busca em capítulos já concluídos via `GET /api/estante?q=`).
+- Logo em `public/img/logo.png`; usado também no PDF do certificado (`src/pdf.js`).
+- Nenhuma variável de ambiente nova.

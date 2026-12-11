@@ -146,3 +146,18 @@ test('painel do RH: indicadores, CSV seguro e permissões', async () => {
   const txt = csv.buf.toString('utf8'); assert.match(txt, /Maria da Silva Santos|HYPERLINK/); assert.ok(!txt.includes(';"=HYPERLINK') && txt.includes("\"'=HYPERLINK"));
   assert.equal((await maria('GET', '/api/rh/certificados.csv')).status, 403);
 });
+
+test('estante: busca só em capítulos concluídos, sem curinga SQL', async () => {
+  const antes = await maria('GET', '/api/estante?q=bastante');
+  assert.equal(antes.status, 200);
+  const j0 = antes.json;
+  // concluir tudo e buscar
+  await concluirTrilha(maria, trilha);
+  const r = (await maria('GET', '/api/estante?q=bastante texto')).json;
+  assert.ok(r.resultados.length >= 2); assert.ok(r.resultados[0].trecho.toLowerCase().includes('bastante'));
+  assert.ok(r.trilhas.length >= 1);
+  assert.equal((await maria('GET', '/api/estante?q=%25%25')).json.resultados.length, 0); // "%%" não vira curinga
+  assert.equal((await maria('GET', '/api/estante?q=a')).json.resultados.length, 0); // mínimo 2 letras
+  assert.equal((await ana('GET', '/api/estante?q=bastante')).json.resultados.length, 0); // outro usuário não vê
+  assert.ok(Array.isArray(j0.resultados));
+});

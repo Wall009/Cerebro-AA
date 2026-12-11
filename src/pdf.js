@@ -21,6 +21,7 @@ function bloco(doc, cx, y, largura, nome, cargo, imagem) {
   doc.fillColor(MUTED).text(cargo, x, y + 22, { width: largura, align: 'center', lineBreak: false });
 }
 
+const LOGO = require('path').join(__dirname, '..', 'public', 'img', 'logo.png');
 // Certificado A4 paisagem. cert = linha de certificados (com imagens das assinaturas).
 async function gerarPdf(cert) {
   const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0, info: { Title: `Certificado ${cert.codigo}`, Author: 'AA Alternativa' } });
@@ -33,9 +34,7 @@ async function gerarPdf(cert) {
   doc.rect(26, 26, W - 52, H - 52).lineWidth(1).strokeColor(CLARO).stroke();
 
   // marca
-  doc.circle(cx - 62, 72, 15).fillColor(VERDE).fill();
-  doc.font('Helvetica-Bold').fontSize(12).fillColor('#FFFFFF').text('AA', cx - 77, 66, { width: 30, align: 'center', lineBreak: false });
-  doc.font('Helvetica-Bold').fontSize(18).fillColor(ESCURO).text('AA Alternativa', cx - 40, 63, { lineBreak: false });
+  try { doc.image(LOGO, cx - 60, 38, { width: 120 }); } catch { doc.font('Helvetica-Bold').fontSize(18).fillColor(ESCURO).text('AA Alternativa', 0, 63, { width: W, align: 'center', lineBreak: false }); }
   doc.font('Helvetica-Bold').fontSize(10).fillColor(VERDE).text('C E R T I F I C A D O   D E   C O N C L U S Ã O', 0, 104, { width: W, align: 'center', lineBreak: false });
 
   // corpo

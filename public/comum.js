@@ -13,12 +13,25 @@ async function iniciarPagina(papeis) {
   const { ok, json: u } = await api('GET', '/api/auth/me');
   if (!ok) { location.href = '/'; return null; }
   if (papeis && !papeis.includes(u.papel)) { location.href = '/inicio.html'; return null; }
-  const itens = [['/inicio.html', 'Minhas trilhas'], ['/certificados.html', 'Meus certificados']];
-  if (['rh', 'admin'].includes(u.papel)) itens.push(['/progresso.html', 'Progresso'], ['/rh-certificados.html', 'Certificados'], ['/colaboradores.html', 'Colaboradores'], ['/importar.html', 'Importar']);
-  if (u.papel === 'admin') itens.push(['/admin-trilhas.html', 'Trilhas'], ['/admin-atribuicoes.html', 'Atribuições'], ['/admin-assinaturas.html', 'Assinaturas']);
-  const nav = $('nav');
-  if (nav) {
-    nav.innerHTML = itens.map(([h, t]) => `<a href="${h}"${location.pathname === h ? ' class="ativo"' : ''}>${t}</a>`).join('') + '<a href="#" id="sair" style="margin-left:auto;color:#5B6B62">Sair</a>';
+  const livro = ['/inicio.html', '/trilha.html', '/modulo.html', '/quiz.html'];
+  const itens = [['/inicio.html', 'Biblioteca'], ['/estante.html', 'Minha estante'], ['/certificados.html', 'Meus certificados']];
+  const gestao = [];
+  if (['rh', 'admin'].includes(u.papel)) gestao.push(['/progresso.html', 'Progresso'], ['/rh-certificados.html', 'Certificados'], ['/colaboradores.html', 'Colaboradores'], ['/importar.html', 'Importar']);
+  if (u.papel === 'admin') gestao.push(['/admin-trilhas.html', 'Trilhas'], ['/admin-atribuicoes.html', 'Atribuições'], ['/admin-assinaturas.html', 'Assinaturas']);
+  const ativo = (h) => location.pathname === h || (h === '/inicio.html' && livro.includes(location.pathname));
+  const link = ([h, t]) => `<a href="${h}"${ativo(h) ? ' class="ativo"' : ''}>${t}</a>`;
+  const principal = document.querySelector('main');
+  if (principal && !document.querySelector('.app')) {
+    principal.querySelectorAll('.logo-img, nav#nav').forEach((x) => x.remove());
+    const app = document.createElement('div'); app.className = 'app';
+    const lat = document.createElement('aside'); lat.className = 'lateral';
+    lat.innerHTML = `<div><div class="placa"><img src="/img/logo.png" alt="Grupo AA Alternativa"></div>
+      <nav id="nav">${itens.map(link).join('')}${gestao.length ? '<div class="grupo">Gestão</div>' + gestao.map(link).join('') : ''}</nav></div>
+      <div class="usuario"><div class="av">${esc((u.nome || '?')[0].toUpperCase())}</div><div class="quem"><b>${esc(u.nome)}</b><span>${esc({ colaborador: 'Colaborador', rh: 'RH', admin: 'Administrador' }[u.papel] || '')}</span></div><a href="#" id="sair">Sair</a></div>`;
+    const dir = document.createElement('div'); dir.style.flex = '1'; dir.style.minWidth = '0';
+    dir.innerHTML = '<div class="topo-mobile"><img src="/img/logo.png" alt="Grupo AA Alternativa"></div>';
+    const pr = document.createElement('div'); pr.className = 'principal'; pr.appendChild(principal); dir.appendChild(pr);
+    app.append(lat, dir); document.body.prepend(app);
     $('sair').onclick = async (e) => { e.preventDefault(); await fetch('/api/auth/logout', { method: 'POST' }); location.href = '/'; };
   }
   return u;

@@ -30,6 +30,9 @@ async function modulosComProgresso(trilhaId, colabId) {
 router.get('/minhas-trilhas', async (req, res) => {
   const { rows } = await db.query(
     `SELECT t.id,t.titulo,t.descricao,COALESCE(ct.obrigatoria, ft.obrigatoria) obrigatoria,COALESCE(ct.prazo_dias, ft.prazo_dias) prazo_dias,
+            (SELECT m.id FROM modulos m WHERE m.trilha_id=t.id AND NOT EXISTS (SELECT 1 FROM progresso_modulos p WHERE p.modulo_id=m.id AND p.colaborador_id=c.id) ORDER BY m.ordem LIMIT 1) proximo_id,
+            (SELECT m.titulo FROM modulos m WHERE m.trilha_id=t.id AND NOT EXISTS (SELECT 1 FROM progresso_modulos p WHERE p.modulo_id=m.id AND p.colaborador_id=c.id) ORDER BY m.ordem LIMIT 1) proximo_titulo,
+            (SELECT m.ordem FROM modulos m WHERE m.trilha_id=t.id AND NOT EXISTS (SELECT 1 FROM progresso_modulos p WHERE p.modulo_id=m.id AND p.colaborador_id=c.id) ORDER BY m.ordem LIMIT 1) proximo_ordem,
             (SELECT count(*)::int FROM modulos m WHERE m.trilha_id=t.id) total,
             (SELECT count(*)::int FROM modulos m JOIN progresso_modulos p ON p.modulo_id=m.id AND p.colaborador_id=c.id WHERE m.trilha_id=t.id) concluidos
      FROM colaboradores c CROSS JOIN trilhas t
@@ -45,6 +48,34 @@ router.get('/trilhas/:id', async (req, res) => {
   if (!t) return res.status(404).json({ erro: 'Trilha não encontrada' });
   res.json({ id: t.id, titulo: t.titulo, descricao: t.descricao, nota_minima: t.nota_minima, tem_validade: t.tem_validade,
     validade_meses: t.validade_meses, modulos: await modulosComProgresso(t.id, req.usuario.id) });
+});
+
+// ---- Minha estante: busca nos capítulos já concluídos
+router.get('/estante', async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 80);
+  const trilha = parseInt(req.query.trilha, 10) || null;
+  const base = `FROM modulos m JOIN progresso_modulos p ON p.modulo_id=m.id AND p.colaborador_id=$1
+    JOIN trilhas t ON t.id=m.trilha_id AND t.status='publicada'
+    JOIN colaboradores c ON c.id=$1
+    LEFT JOIN funcao_trilhas ft ON ft.trilha_id=t.id AND ft.funcao_id=c.funcao_id
+    LEFT JOIN colaborador_trilhas ct ON ct.trilha_id=t.id AND ct.colaborador_id=c.id
+    WHERE (ft.trilha_id IS NOT NULL OR ct.trilha_id IS NOT NULL)`;
+  const trilhas = (await db.query(`SELECT DISTINCT t.id,t.titulo ${base} ORDER BY t.titulo`, [req.usuario.id])).rows;
+  if (q.length < 2) return res.json({ q, trilhas, resultados: [] });
+  const like = '%' + q.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
+  const { rows } = await db.query(
+    `SELECT m.id,m.ordem,m.titulo,t.id trilha_id,t.titulo trilha_titulo,m.conteudo ${base}
+     AND (m.titulo ILIKE $2 OR m.conteudo ILIKE $2) AND ($3::int IS NULL OR t.id=$3) ORDER BY (m.titulo ILIKE $2) DESC, t.titulo, m.ordem LIMIT 30`,
+    [req.usuario.id, like, trilha]);
+  const resultados = rows.map((r) => {
+    const txt = String(r.conteudo || '').replace(/\s+/g, ' ');
+    const i = txt.toLowerCase().indexOf(q.toLowerCase());
+    let trecho = '';
+    if (i >= 0) { const a = Math.max(0, i - 70); trecho = (a > 0 ? '…' : '') + txt.slice(a, i + q.length + 150) + (i + q.length + 150 < txt.length ? '…' : ''); }
+    else trecho = txt.slice(0, 160) + (txt.length > 160 ? '…' : '');
+    return { id: r.id, ordem: r.ordem, titulo: r.titulo, trilha_id: r.trilha_id, trilha_titulo: r.trilha_titulo, trecho };
+  });
+  res.json({ q, trilhas, resultados });
 });
 
 router.get('/modulos/:id', async (req, res) => {
