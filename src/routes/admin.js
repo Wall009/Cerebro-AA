@@ -210,4 +210,45 @@ router.put('/colaboradores/:id/trilhas', async (req, res) => {
   } catch (e) { await c.query('ROLLBACK'); if (e.code === '23503') return res.status(400).json({ erro: 'Trilha inexistente' }); throw e; } finally { c.release(); }
 });
 
+
+// ---- assinaturas dos certificados (RH + gestor de cada área)
+const uploadImg = multer({ storage: multer.memoryStorage(), limits: { fileSize: 500 * 1024, files: 1 } }).single('imagem');
+const ehImagem = (b) => b.length > 8 && ((b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) || (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff));
+async function salvarAssinatura(req, res, tipo, areaId) {
+  uploadImg(req, res, async (err) => {
+    try {
+      if (err) return res.status(400).json({ erro: err.code === 'LIMIT_FILE_SIZE' ? 'Imagem muito grande (máximo 500 KB).' : 'Falha ao enviar a imagem.' });
+      const nome = String(req.body?.nome || '').trim(), cargo = String(req.body?.cargo || '').trim();
+      if (nome.length < 3 || nome.length > 100 || cargo.length < 2 || cargo.length > 100) return res.status(400).json({ erro: 'Informe nome e cargo.' });
+      if (tipo === 'gestor' && !(await db.query('SELECT 1 FROM areas WHERE id=$1', [areaId])).rowCount) return res.status(404).json({ erro: 'Área não encontrada' });
+      const img = req.file?.buffer || null;
+      if (img && !ehImagem(img)) return res.status(400).json({ erro: 'A imagem da assinatura precisa ser PNG ou JPG.' });
+      const atual = (await db.query('SELECT imagem FROM assinaturas WHERE tipo=$1 AND area_id IS NOT DISTINCT FROM $2', [tipo, areaId])).rows[0];
+      if (!img && !atual?.imagem) return res.status(400).json({ erro: 'Envie a imagem da assinatura.' });
+      await db.query(
+        `INSERT INTO assinaturas(tipo,area_id,nome,cargo,imagem) VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (tipo, COALESCE(area_id,0)) DO UPDATE SET nome=$3, cargo=$4, imagem=COALESCE($5, assinaturas.imagem), atualizado_em=now()`, [tipo, areaId, nome, cargo, img]);
+      const { emitidos } = await require('../certificados').emitirPendentes(null);   // libera certificados que estavam esperando esta assinatura
+      res.json({ ok: true, emitidos });
+    } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro interno' }); }
+  });
+}
+router.get('/assinaturas', async (req, res) => {
+  const rh = (await db.query(`SELECT nome,cargo,imagem IS NOT NULL tem_imagem FROM assinaturas WHERE tipo='rh'`)).rows[0] || null;
+  const areas = (await db.query(
+    `SELECT a.id area_id, a.nome area, g.nome, g.cargo, COALESCE(g.imagem IS NOT NULL, false) tem_imagem,
+            (SELECT count(*)::int FROM colaboradores c JOIN funcoes f ON f.id=c.funcao_id WHERE f.area_id=a.id AND c.ativo) colaboradores
+     FROM areas a LEFT JOIN assinaturas g ON g.tipo='gestor' AND g.area_id=a.id ORDER BY a.nome`)).rows;
+  res.json({ rh, areas });
+});
+router.put('/assinaturas/rh', (req, res) => salvarAssinatura(req, res, 'rh', null));
+router.put('/assinaturas/areas/:areaId', (req, res) => salvarAssinatura(req, res, 'gestor', Number.parseInt(req.params.areaId, 10)));
+async function enviarImagem(res, tipo, areaId) {
+  const a = (await db.query('SELECT imagem FROM assinaturas WHERE tipo=$1 AND area_id IS NOT DISTINCT FROM $2', [tipo, areaId])).rows[0];
+  if (!a?.imagem) return res.status(404).json({ erro: 'Sem imagem' });
+  res.type(a.imagem[0] === 0x89 ? 'image/png' : 'image/jpeg').set('Cache-Control', 'no-store').send(a.imagem);
+}
+router.get('/assinaturas/rh/imagem', (req, res) => enviarImagem(res, 'rh', null));
+router.get('/assinaturas/areas/:areaId/imagem', (req, res) => enviarImagem(res, 'gestor', Number.parseInt(req.params.areaId, 10)));
+
 module.exports = router;

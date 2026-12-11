@@ -11,12 +11,14 @@ function criarApp() {
   app.use(cookieParser());
   app.get('/favicon.ico', (req, res) => res.status(204).end());
   app.get('/api/saude', (req, res) => res.json({ ok: true }));
+  app.use('/api', require('./routes/certificados'));   // antes dos demais: tem rota pública (/api/validar)
   app.use('/api/auth', require('./routes/auth'));
   app.use('/api/colaboradores', require('./routes/colaboradores'));
   app.use('/api/importacao', require('./routes/importacao'));
   app.use('/api/admin', require('./routes/admin'));
   app.use('/api/rh', require('./routes/progresso'));
   app.use('/api', require('./routes/treinamento'));
+  app.get(['/validar', '/validar/:codigo'], (q, r) => r.sendFile(path.join(__dirname, '..', 'public', 'validar.html')));
   app.get('/primeiro-acesso', (q, r) => r.sendFile(path.join(__dirname, '..', 'public', 'primeiro-acesso.html')));
   app.use(express.static(path.join(__dirname, '..', 'public')));
   app.use((req, res) => res.status(404).json({ erro: 'Não encontrado' }));

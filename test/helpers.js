@@ -11,7 +11,7 @@ const criarApp = require('../src/app');
 
 async function iniciar() {
   await migrate();
-  await db.query('TRUNCATE quiz_tentativas, colaborador_trilhas, progresso_modulos, funcao_trilhas, modulos, trilhas, primeiro_acesso_tokens, colaboradores, funcoes, areas RESTART IDENTITY CASCADE');
+  await db.query('TRUNCATE certificados, assinaturas, quiz_tentativas, colaborador_trilhas, progresso_modulos, funcao_trilhas, modulos, trilhas, primeiro_acesso_tokens, colaboradores, funcoes, areas RESTART IDENTITY CASCADE');
   const server = http.createServer(criarApp()); await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
   return { base, async parar() { await new Promise((r) => server.close(r)); await db.close(); } };
@@ -25,6 +25,7 @@ function cliente(base) {
     if (corpo instanceof FormData) body = corpo; else if (corpo) { headers['content-type'] = 'application/json'; body = JSON.stringify(corpo); }
     const r = await fetch(base + rota, { method: metodo, headers, body });
     const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
+    if (opcoes.raw) return { status: r.status, headers: r.headers, buf: Buffer.from(await r.arrayBuffer()) };
     let json = null; try { json = await r.json(); } catch {}
     return { status: r.status, json };
   };

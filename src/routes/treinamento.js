@@ -4,6 +4,7 @@ const fs = require('fs');
 const db = require('../db');
 const config = require('../config');
 const { exigirLogin } = require('../auth');
+const { emitirPendentes } = require('../certificados');
 
 router.use(exigirLogin);
 
@@ -65,7 +66,8 @@ router.post('/modulos/:id/concluir', async (req, res) => {
   if (eu.bloqueado) return res.status(403).json({ erro: 'Conclua o módulo anterior primeiro' });
   if (eu.perguntas > 0) return res.status(400).json({ erro: 'Este módulo tem quiz: responda o quiz para concluir.' });
   await db.query('INSERT INTO progresso_modulos(colaborador_id,modulo_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [req.usuario.id, m.id]);
-  res.json({ ok: true });
+  const cert = await emitirPendentes(req.usuario.id);
+  res.json({ ok: true, certificado_emitido: cert.emitidos > 0 });
 });
 
 // ---- quiz
@@ -93,8 +95,9 @@ router.post('/modulos/:id/quiz', async (req, res) => {
   const acertos = detalhes.filter((d) => d.acertou).length, total = detalhes.length, nota = Math.round((acertos / total) * 100), aprovado = nota >= x.t.nota_minima;
   await db.query('INSERT INTO quiz_tentativas(colaborador_id,modulo_id,acertos,total,nota,aprovado,respostas) VALUES ($1,$2,$3,$4,$5,$6,$7)', [req.usuario.id, x.m.id, acertos, total, nota, aprovado, JSON.stringify(resp)]);
   if (aprovado) await db.query('INSERT INTO progresso_modulos(colaborador_id,modulo_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [req.usuario.id, x.m.id]);
+  const cert = aprovado ? await emitirPendentes(req.usuario.id) : { emitidos: 0 };
   const lista = await modulosComProgresso(x.m.trilha_id, req.usuario.id); const i = lista.findIndex((l) => l.id === x.m.id);
-  res.json({ nota, acertos, total, aprovado, nota_minima: x.t.nota_minima, proximo: lista[i + 1]?.id ?? null, detalhes });
+  res.json({ certificado_emitido: cert.emitidos > 0, nota, acertos, total, aprovado, nota_minima: x.t.nota_minima, proximo: lista[i + 1]?.id ?? null, detalhes });
 });
 
 router.get('/modulos/:id/anexo', async (req, res) => {

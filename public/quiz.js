@@ -21,6 +21,7 @@ function resultado(r) {
     <div class="mini">Sua resposta: ${esc(d.sua_resposta)}</div>${d.acertou ? '' : `<div class="mini">Resposta certa: <b>${esc(d.resposta_correta)}</b></div>`}${d.explicacao ? `<p class="mini" style="margin:8px 0 0">${esc(d.explicacao)}</p>` : ''}</div>`).join('');
   $('res').innerHTML = `<h1 style="margin-top:0">${r.aprovado ? 'Parabéns, você passou!' : 'Quase lá!'}</h1>
     <p style="font-size:18px">Você acertou <b>${r.acertos} de ${r.total}</b> — nota <b>${r.nota}%</b> (mínimo ${r.nota_minima}%).</p>
+    ${r.certificado_emitido ? '<div class="item" style="background:#E6F4EB;border-color:#00893B"><b>Seu certificado foi emitido!</b> <a href="/certificados.html">Ver meus certificados</a></div>' : ''}
     <div class="linha">${r.aprovado ? `<button id="cont">${r.proximo ? 'Continuar para o próximo módulo' : 'Voltar à trilha'}</button>` : '<button id="again">Tentar de novo</button><button class="sec" id="rever">Reler o módulo</button>'}</div>
     <h3 style="margin-top:28px">Revisão das respostas</h3>${det}`;
   if (r.aprovado) $('cont').onclick = () => (location.href = r.proximo ? '/modulo.html?id=' + r.proximo : '/trilha.html?id=' + Q.trilha_id);

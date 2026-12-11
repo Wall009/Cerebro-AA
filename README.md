@@ -30,3 +30,14 @@ CPF guardado como HMAC (login) + AES-256-GCM (exibição ao RH, sempre mascarado
 - **Quiz por módulo:** perguntas editáveis no editor de módulo (ou vindas da importação da trilha). Opções embaralhadas, nota mínima da trilha, tentativas ilimitadas com histórico. O módulo só conclui ao passar; o próximo só libera depois.
 - **Painel do RH** (`/progresso.html`): indicadores, filtros por área/situação, detalhe por trilha e exportação CSV. "Atrasado" = prazo da atribuição vencido sem concluir (a contagem começa na data da atribuição, ou do cadastro se for mais recente).
 - Certificados entram na Fase 3.
+
+## Fase 3 — Certificados
+
+- Ao concluir todos os módulos de uma trilha (quiz aprovado), o certificado é emitido sozinho, com código `CA-XXXX-XXXX`, validade conforme a trilha (`tem_validade`/`validade_meses`) e **assinatura do RH + gestor da área do colaborador**.
+- **Admin → Assinaturas**: cadastra nome, cargo e imagem (PNG/JPG até 500 KB) do RH e do gestor de cada área. Sem uma delas, o certificado fica aguardando e sai sozinho quando a assinatura for cadastrada.
+- Nomes e imagens das assinaturas são copiados para o certificado na emissão: trocar o gestor depois não altera certificados antigos.
+- PDF A4 paisagem com QR Code (`APP_URL`/validar/CÓDIGO) — dono ou RH/admin baixam em `/api/certificados/:id/pdf`.
+- Validação pública, sem login: `/validar` e `/validar/CÓDIGO` (mostra só nome abreviado, trilha e datas; sem CPF).
+- **Refazer trilha**: quando o certificado está a 30 dias de vencer (ou vencido), o colaborador zera o progresso da trilha e ao concluir recebe um novo certificado. O histórico de quiz é mantido.
+- RH: `Certificados` (indicadores, a vencer/vencidos, bloqueados por falta de assinatura, CSV).
+- Nova migração `006_certificados.sql` roda sozinha no start. Novas dependências: `pdfkit`, `qrcode` (o Dockerfile já usa `npm ci`).

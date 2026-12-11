@@ -20,3 +20,4 @@ textarea{width:100%;min-height:200px;border:1px solid #D5E0D9;border-radius:12px
 .perigo{background:#fff;color:#B42318;border:1px solid #F1C0BB;width:auto;height:38px;padding:0 14px;margin:0}.sel{background:#E6F4EB;border-color:#00893B}.cartao.largo h1{margin-top:20px}
 .ok-msg{color:#00893B;font-size:14px;margin-top:8px}.mt{margin-top:16px}.linha label{margin:0;display:flex;gap:8px;align-items:center}.linha input[type=checkbox]{width:18px;height:18px}.pequeno{width:90px;height:38px}
 input[type=file]{height:auto;padding:12px;margin-top:6px}
+td a{color:#00893B;font-weight:600}

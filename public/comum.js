@@ -13,9 +13,9 @@ async function iniciarPagina(papeis) {
   const { ok, json: u } = await api('GET', '/api/auth/me');
   if (!ok) { location.href = '/'; return null; }
   if (papeis && !papeis.includes(u.papel)) { location.href = '/inicio.html'; return null; }
-  const itens = [['/inicio.html', 'Minhas trilhas']];
-  if (['rh', 'admin'].includes(u.papel)) itens.push(['/progresso.html', 'Progresso'], ['/colaboradores.html', 'Colaboradores'], ['/importar.html', 'Importar']);
-  if (u.papel === 'admin') itens.push(['/admin-trilhas.html', 'Trilhas'], ['/admin-atribuicoes.html', 'Atribuições']);
+  const itens = [['/inicio.html', 'Minhas trilhas'], ['/certificados.html', 'Meus certificados']];
+  if (['rh', 'admin'].includes(u.papel)) itens.push(['/progresso.html', 'Progresso'], ['/rh-certificados.html', 'Certificados'], ['/colaboradores.html', 'Colaboradores'], ['/importar.html', 'Importar']);
+  if (u.papel === 'admin') itens.push(['/admin-trilhas.html', 'Trilhas'], ['/admin-atribuicoes.html', 'Atribuições'], ['/admin-assinaturas.html', 'Assinaturas']);
   const nav = $('nav');
   if (nav) {
     nav.innerHTML = itens.map(([h, t]) => `<a href="${h}"${location.pathname === h ? ' class="ativo"' : ''}>${t}</a>`).join('') + '<a href="#" id="sair" style="margin-left:auto;color:#5B6B62">Sair</a>';
